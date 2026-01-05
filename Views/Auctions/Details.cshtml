@@ -1,0 +1,164 @@
+@model BidMasters.Models.Auction
+@using Microsoft.AspNetCore.Identity
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="container mt-5">
+    <div class="row" id="auctionContainer" data-auction-id="@Model.Id">
+        <!-- Sol Kolon: Ürün Bilgileri -->
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" class="card-img-top" alt="@Model.Title" style="max-height: 400px; object-fit: cover;">
+                }
+                else
+                {
+                    <div class="bg-light text-center py-5 border-bottom">
+                        <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+                    </div>
+                }
+                
+                <div class="card-body p-4">
+                    <h1 class="display-6 fw-bold text-primary">@Model.Title</h1>
+                    <p class="lead text-muted">@Model.Description</p>
+                    <hr />
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-secondary h5">Başlangıç Fiyatı:</span>
+                        <span class="h4 text-success fw-bold">@Model.StartingPrice.ToString("C2")</span>
+                    </div>
+                    
+                    <!-- SAYAÇ ALANI -->
+                    <div id="countdownBox" class="alert alert-warning d-flex align-items-center justify-content-center p-3">
+                        <div class="text-center">
+                            <div class="small fw-bold text-uppercase mb-1">Kalan Süre</div>
+                            <div id="timer" class="h2 mb-0 font-monospace fw-bold text-danger">00:00:00:00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ Kolon: Canlı Teklif Paneli -->
+        <div class="col-md-5">
+            <div class="card shadow-lg border-primary p-4 bg-light h-100">
+                <h3 class="text-center mb-4"><i class="bi bi-lightning-fill text-warning"></i> Canlı Teklifler</h3>
+                
+                <div id="bidsList" class="mb-4" style="max-height: 450px; overflow-y: auto;">
+                    @if (Model.Bids == null || !Model.Bids.Any())
+                    {
+                        <div id="noBidsMsg" class="text-center text-muted">Henüz teklif verilmedi.</div>
+                    }
+                    else
+                    {
+                        @foreach(var bid in Model.Bids.OrderByDescending(b => b.Amount))
+                        {
+                            <div class="alert alert-white shadow-sm py-2 mb-2 border-start border-4 border-primary">
+                                <div class="d-flex justify-content-between">
+                                    <strong>@(bid.User?.UserName ?? "Anonim")</strong>
+                                    <span class="badge bg-primary">@bid.Amount.ToString("C2")</span>
+                                </div>
+                                <small class="text-muted">@bid.TimeStamp.ToString("HH:mm:ss")</small>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <div id="bidActionArea">
+                    <div class="input-group input-group-lg shadow-sm">
+                        <span class="input-group-text bg-primary text-white border-primary">₺</span>
+                        <input type="number" id="bidAmount" class="form-control border-primary" placeholder="Teklifiniz">
+                        <button class="btn btn-primary px-4" id="sendBidBtn">Teklif Ver</button>
+                    </div>
+                </div>
+
+                <div id="closedMessage" class="alert alert-danger text-center h5 mt-3 d-none">
+                    Müzayede Sona Erdi!
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.js"></script>
+    <script>
+        // Müzayede ID'sini HTML'den çekiyoruz
+        const currentAuctionId = document.getElementById("auctionContainer").getAttribute("data-auction-id");
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/auctionHub")
+            .build();
+
+        connection.on("ReceiveBidUpdate", function (auctionId, user, amount) {
+            if (auctionId == currentAuctionId) {
+                const bidsList = document.getElementById("bidsList");
+                const noBidsMsg = document.getElementById("noBidsMsg");
+                if (noBidsMsg) noBidsMsg.remove();
+
+                const amountStr = amount.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' });
+                const timeStr = new Date().toLocaleTimeString('tr-TR');
+
+                const newBidHtml = `
+                    <div class="alert alert-white shadow-sm py-2 mb-2 border-start border-4 border-primary animate__animated animate__pulse">
+                        <div class="d-flex justify-content-between">
+                            <strong>${user}</strong>
+                            <span class="badge bg-primary">${amountStr}</span>
+                        </div>
+                        <small class="text-muted">${timeStr}</small>
+                    </div>`;
+                
+                bidsList.insertAdjacentHTML('afterbegin', newBidHtml);
+            }
+        });
+
+        connection.start().catch(err => console.error(err.toString()));
+
+        document.getElementById("sendBidBtn").addEventListener("click", function () {
+            const amount = document.getElementById("bidAmount").value;
+
+            fetch('/Auctions/PlaceBid', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `auctionId=${currentAuctionId}&amount=${amount}`
+            }).then(response => {
+                if (!response.ok) {
+                    alert("Teklif başarısız! Giriş yaptığınızdan ve başlangıç fiyatından yüksek bir değer girdiğinizden emin olun.");
+                } else {
+                    document.getElementById("bidAmount").value = "";
+                }
+            });
+        });
+
+        const endTimeStr = '@Model.EndTime.ToString("yyyy-MM-ddTHH:mm:ss")';
+        const endTime = new Date(endTimeStr).getTime();
+
+        const timer = setInterval(function() {
+            const now = new Date().getTime();
+            const distance = endTime - now;
+
+            if (distance < 0) {
+                clearInterval(timer);
+                document.getElementById("timer").innerHTML = "SÜRE DOLDU";
+                const actionArea = document.getElementById("bidActionArea");
+                const closedMsg = document.getElementById("closedMessage");
+                if(actionArea) actionArea.classList.add("d-none");
+                if(closedMsg) closedMsg.classList.remove("d-none");
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById("timer").innerHTML = 
+                (days > 0 ? days + "g " : "") + 
+                String(hours).padStart(2, '0') + ":" + 
+                String(minutes).padStart(2, '0') + ":" + 
+                String(seconds).padStart(2, '0');
+        }, 1000);
+    </script>
+}

@@ -1,0 +1,82 @@
+@model IEnumerable<BidMasters.Models.Auction>
+
+    @{
+    ViewData["Title"] = "Canlı Müzayedeler";
+    }
+
+    <div class="container mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-primary fw-bold"><i class="bi bi-gravel"></i>@ViewData["Title"]</h2>
+            <a asp-action="Create" class="btn btn-success shadow-sm">
+                <i class="bi bi-plus-lg"></i> Yeni Müzayede Başlat
+            </a>
+        </div>
+        <div class="row">
+            @foreach(var item in Model) {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow border-0 hover-lift translate-up">
+                    <div class="position-relative">
+                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                        {
+                        <img src="@item.ImageUrl" class="card-img-top" alt="@item.Title"
+                            style="height: 200px; object-fit: cover;">
+                        }
+                        else
+                        {
+                        <div class="bg-light text-center py-5 border-bottom" style="height: 200px;">
+                            <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                        </div>
+                        }
+
+                        @if(item.IsClosed || item.EndTime < DateTime.Now) { <div
+                            class="position-absolute top-0 end-0 m-2">
+                            <span class="badge bg-danger">TAMAMLANDI</span>
+                    </div>
+                    }
+                    else
+                    {
+                    <div class="position-absolute top-0 end-0 m-2">
+                        <span class="badge bg-success">CANLI</span>
+                    </div>
+                    }
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title fw-bold">@item.Title</h5>
+                    <p class="card-text text-muted text-truncate">@item.Description</p>
+                    <hr />
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted d-block uppercase-xs">Güncel Fiyat</small>
+                            <span class="h5 fw-bold text-success">@(item.Bids.Any()? item.Bids.Max(b =>
+                                b.Amount).ToString("C2"): item.StartingPrice.ToString("C2"))</span>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted d-block uppercase-xs">Bitiş</small>
+                            <span class="small fw-bold">@item.EndTime.ToString("dd/MM HH:mm")</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 pb-3">
+                    <a asp-action="Details" asp-route-id="@item.Id"
+                        class="btn btn-outline-primary w-100 mt-2 rounded-pill">
+                        @((item.IsClosed || item.EndTime < DateTime.Now) ? "Sonuçları Gör" : "Teklif Ver" ) </a>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+    </div>
+
+    <style>
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 1rem 3rem rgba(0, 0, 0, .175) !important;
+        }
+
+        .uppercase-xs {
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+    </style>

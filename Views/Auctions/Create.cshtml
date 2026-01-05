@@ -1,0 +1,48 @@
+@model BidMasters.Models.Auction
+
+@{
+ViewData["Title"] = "Yeni Müzayede Oluştur";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow border-0 p-4">
+                <h2 class="text-center mb-4 text-primary"><i class="bi bi-plus-circle"></i>Yeni Müzayede</h2>
+
+                <form asp-action="Create" enctype="multipart/form-data" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label">Ürün Başlığı</label>
+                        <input asp-for="Title" class="form-control" placeholder="Örn: Koleksiyon Arabası">
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Açıklama</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="StartingPrice" class="form-label">Başlangıç Fiyatı (₺)</label>
+                            <input asp-for="StartingPrice" type="number" step="0.01" class="form-control" />
+                            <span asp-validation-for="StartingPrice" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="EndTime" class="form-label">Bitiş Tarihi</label>
+                            <input asp-for="EndTime" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="EndTime" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ürün Görseli</label>
+                        <input type="file" name="imageFile" class="form-control" accept="image/*">
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">Müzayedeyi Başlat</button>
+                        <a asp-action="Index" class="btn btn-link">İptal Et ve Listeye Dön</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
